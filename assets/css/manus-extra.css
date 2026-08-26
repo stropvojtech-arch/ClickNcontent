@@ -1,0 +1,1512 @@
+/* Sections the Manus design has no slot for, written in the same idiom:
+   the client logo ticker, the CNC key line and the creative reel gallery.
+   Kept separate so assets/css/manus.css can stay a verbatim copy. */
+
+/* Manus's CSS was authored on top of Tailwind's preflight, which we don't load.
+   Without this the padded full-width bands (.diagnostic-section, .contact-section)
+   compute to 1380px + 2x72px padding and blow past the page's side margin. */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* ---------- palette ----------
+   Manus shipped a lime / warm-beige / near-black scheme. This overrides the three
+   families it was built on. manus.css stays a verbatim copy, so the tokens are
+   redefined here rather than edited at source; the handful of places Manus wrote
+   the old values as literals instead of tokens are patched further down.
+
+   Every token keeps its role AND its relationship to its neighbours — surface is
+   still a step lighter than canvas, graphite-2 still a step lighter than graphite
+   — so the design's contrast structure survives the hue change unaltered. */
+:root {
+  /* the beige pair, retuned to the requested blue-white. canvas is the page
+     ground, surface the lighter plane that sits on it (cards, masthead, footer) */
+  --canvas: #eaf4fc;
+  --surface: #f5fafd;
+  /* the dark pair. graphite is the band colour, graphite-2 the raised block */
+  --graphite: #22111a;
+  --graphite-2: #2e1824;
+  /* body copy: the dark family lightened just enough to stop being pure black */
+  --ink: #241521;
+  /* hairline on light, hairline on dark */
+  --line: #c3d8ea;
+  --line-dark: rgba(234, 244, 252, .18);
+  /* the accent, formerly lime */
+  --lime: #2e98ea;
+  /* the secondary was a blue and would now be a near-twin of the accent, so it
+     crosses to the warm side: a cream that reads as near-white on the dark bands
+     and as a distinct third tone next to the accent and the coral */
+  --blue: #fff0e6;
+  --coral: #ff8a65;
+}
+
+/* Manus wrote the old palette as literals in these rules instead of reaching for
+   the tokens, so redefining :root alone leaves them behind. Two families:
+   rgba(240,247,244,a) was the warm off-white it used for text and hairlines on the
+   dark bands, and rgba(197,255,74,a) was the lime accent at low alpha. Each is
+   restated at the same alpha in the new hue, so only the colour moves. */
+/* the primary button's hover was the one accent literal Manus left outside the
+   token, so it stayed lime while the button underneath it turned blue. Manus's
+   hover was the accent lifted ~10 points of lightness at the same hue and
+   saturation; #5baeee is --lime put through exactly that shift, so the button
+   still brightens by the same amount on hover. */
+.button-primary:hover { background: #5baeee; }
+/* Manus only ever put .button and .text-cta on an <a>, so neither carries the
+   resets a real <button> needs — the CTAs that open the call sheet are <button>s
+   and would otherwise arrive with the UA's grey chrome and an arrow cursor. */
+.button { cursor: pointer; }
+button.text-cta {
+  padding: 0 0 3px;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.index-label-light { color: rgba(234, 244, 252, .64); }
+.hero-brief { background: linear-gradient(135deg, #22111a 0%, #2c1721 100%); }
+.hero-brief > p { color: rgba(234, 244, 252, .72); }
+.hero-status { color: rgba(234, 244, 252, .52); }
+.status-dot { box-shadow: 0 0 0 4px rgba(46, 152, 234, .08); }
+.dashboard-head { color: rgba(234, 244, 252, .58); }
+.status-tag { background: rgba(46, 152, 234, .14); border-color: rgba(46, 152, 234, .32); }
+.dashboard-kpi > span { color: rgba(234, 244, 252, .54); }
+.chart-grid { stroke: rgba(234, 244, 252, .13); }
+.chart-axis { color: rgba(234, 244, 252, .42); }
+.dashboard-split span { color: rgba(234, 244, 252, .48); }
+.dashboard-split small { color: rgba(234, 244, 252, .6); }
+.dashboard-cursor { box-shadow: 0 0 0 4px rgba(46, 152, 234, .16); }
+.diagnostic-label { color: rgba(234, 244, 252, .52); }
+.diagnostic-main > p { color: rgba(234, 244, 252, .67); }
+.diag-node { border-color: rgba(234, 244, 252, .19); background: rgba(234, 244, 252, .035); }
+.diag-node p { color: rgba(234, 244, 252, .57); }
+.diag-output { border-color: rgba(46, 152, 234, .58); background: rgba(46, 152, 234, .07); }
+.contact-topline,
+.contact-bottom { color: rgba(234, 244, 252, .52); }
+.contact-actions > p { color: rgba(234, 244, 252, .67); }
+/* the chart's area wash was written as the old --blue at 13%, so it has to follow
+   the token by hand or the fill and the line stop matching */
+.chart-area { fill: rgba(255, 240, 230, .13); }
+/* the cream holds its own as a 400px-wide bar segment, but the same colour as a
+   6px dot on a white card disappears. A hairline gives it an edge to read by
+   without touching the hue. */
+.stage-blue .stage-status-dot { box-shadow: inset 0 0 0 1px rgba(36, 21, 33, .28); }
+
+/* ---------- page ground ----------
+   Manus's two neutrals: --canvas for the page body, --surface
+   for cards sitting on it. The body keeps the darker canvas; only the
+   two chrome bands that frame the page — masthead and footer — take the lighter
+   surface, so the page reads as content held between two paler rails.
+   Both are 1380px-wide elements, so they need the same spread-shadow bleed the
+   dark bands use to reach the viewport edge. */
+.site-header,
+.site-footer {
+  background: var(--surface);
+  box-shadow: 0 0 0 100vmax var(--surface);
+  clip-path: inset(0 -100vmax);
+}
+
+/* ---------- brand lockup: Manus's typeset wordmark, no icon ---------- */
+
+/* ---------- footer ---------- */
+.site-footer {
+  display: block;
+  min-height: 0;
+  padding: 74px 0 0;
+  border-top: 1px solid var(--ink);
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 13px;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.35fr .8fr .9fr .9fr;
+  gap: clamp(30px, 5vw, 70px);
+  padding-bottom: 62px;
+}
+.footer-brand .brand-word { font-size: 17px; }
+.footer-brand > p {
+  max-width: 330px;
+  margin: 24px 0 26px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 26px;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.footer-social a:hover { color: var(--ink); }
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.footer-col-head {
+  margin-bottom: 7px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.footer-col a {
+  color: var(--ink);
+  transition: color .16s ease-out;
+}
+.footer-col a:hover { color: var(--muted); }
+.footer-address {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.footer-legal {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px 0 21px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  letter-spacing: .06em;
+}
+.footer-legal a:hover { color: var(--ink); }
+
+@media (max-width: 960px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 620px) {
+  .site-footer { padding-top: 52px; }
+  .footer-grid { grid-template-columns: 1fr; gap: 36px; padding-bottom: 44px; }
+  .footer-legal { flex-direction: column; gap: 7px; }
+}
+
+/* ---------- hero: full-bleed ----------
+   Drops the .section-wrap gutter so the plate spans the viewport. The inner
+   padding absorbs the gutter it gave up, so the headline keeps the same measure
+   it was laid out for (our headline is longer than Manus's and needs ~490px to
+   stay on four clean lines). .hero-dashboard keeps its 29px padding because
+   .dashboard-split bleeds against it with a -29px margin. */
+.technical-hero {
+  width: auto;
+  margin-inline: 0;
+}
+.hero-brief {
+  padding: clamp(44px, 5.2vw, 69px);
+  /* left inset matches the diagnosis plate (24px page gutter + its 72px padding)
+     so the two full-bleed dark bands start their copy on the same line; the
+     right stays at 69px to keep the headline's 490px measure */
+  padding-left: clamp(44px, 7.6vw, 110px);
+}
+
+/* ---------- full-bleed bands: run the plate to the viewport edges ----------
+   Each section keeps its .section-wrap gutter so the copy stays on the same grid
+   as everything else; only the background runs edge to edge. Spread shadow +
+   clip-path is used instead of negative margins so nothing can cause horizontal
+   overflow, and the clip keeps the bleed from leaking above or below the band. */
+.diagnostic-section,
+.contact-section {
+  box-shadow: 0 0 0 100vmax var(--graphite);
+  clip-path: inset(0 -100vmax);
+}
+
+/* ---------- one side margin for every content section ----------
+   The two full-bleed plates carry their own clamp(26px,5vw,72px) padding on top
+   of the .section-wrap gutter, so their copy starts 72px further in than every
+   other section's. That read as two competing grids. Repeating the exact same
+   inset on the remaining content sections puts all of them on one line.
+   The outer width is untouched (border-box is set globally), so there is no
+   overflow risk. Header and footer are deliberately left on the outer gutter —
+   page chrome sits one tier wider than the content it frames. */
+.logo-strip,
+.system-section,
+.reel-section,
+.process-section,
+.cases-section,
+.faq-section,
+.page-hero,
+.panel-section,
+.proof-index,
+.legal-section {
+  padding-inline: clamp(26px, 5vw, 72px);
+}
+
+/* ---------- diagnosis: light plate ----------
+   Manus made this a dark band; it now runs on the light palette, so every
+   rgba(234, 244, 252, ...) foreground Manus set for the dark ground has to be
+   restated against --surface. The bleed colour has to follow too, otherwise the
+   shadow would still paint graphite outside the plate. */
+.diagnostic-section {
+  background: var(--canvas);
+  color: var(--ink);
+  box-shadow: 0 0 0 100vmax var(--canvas);
+  /* Manus's 120px stood the plate off a full section above it; under the thin
+     logo strip that gap read as dead space, so the plate starts right after */
+  margin-top: 0;
+}
+.diagnostic-section .index-label-light { color: var(--muted); }
+.diagnostic-label {
+  border-bottom-color: var(--line);
+  color: var(--muted);
+}
+.diagnostic-main > p { color: var(--muted); }
+/* lime type is unreadable on the light ground, but lime *behind* ink is already
+   the page's light-canvas accent (the buttons), so the emphasis is kept by
+   inverting the technique rather than dropping it.
+   The block is painted by a pseudo-element on its own stacking level instead of
+   as an inline background. An inline background is drawn in the em's own line
+   box, so where the tall block overlapped the line above it covered those
+   glyphs; a z-index:-1 layer sits behind every glyph in the heading, so the
+   block can be full height and still read as a highlight rather than a patch. */
+/* Manus's 23px was set for a heading whose glyphs sit near the top of its box.
+   At clamp(38px,4.65vw,67px) with line-height .98 the half-leading is negative,
+   so the cap line lands well below the box top and the label reads as detached.
+   Pulling the box up closes the optical gap without touching the type itself. */
+.diagnostic-main h2 { position: relative; z-index: 0; margin-top: 6px; }
+.diagnostic-main h2 em {
+  position: relative;
+  color: var(--ink);
+}
+.diagnostic-main h2 em::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -.06em -.06em -.14em;
+  background: var(--lime);
+}
+/* same problem, same answer: "motoren." is lime type on the light canvas, which
+   is the one pairing in the palette with almost no contrast. The diagnosis
+   heading already solved it by putting the lime behind ink rather than in the
+   glyphs, so the burst heading uses that treatment instead of inventing a second
+   light-ground accent. */
+.process-head h2 { position: relative; z-index: 0; }
+.process-head h2 em {
+  position: relative;
+  color: var(--ink);
+}
+.process-head h2 em::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -.06em -.06em -.14em;
+  background: var(--lime);
+}
+
+.diag-node {
+  border-color: var(--line);
+  background: rgba(36, 21, 33, .03);
+}
+.diag-node p { color: var(--muted); }
+/* --blue is a dark-ground accent; it disappears on --surface */
+.diag-node > span { color: #2b6f96; }
+.diagnostic-grid > svg { color: var(--ink); }
+/* the winning node keeps its accent ring, but on --surface the accent itself is
+   too light to hold an edge, so ring and label take darkened steps of it */
+.diag-output {
+  border-color: rgba(30, 110, 175, .75);
+  background: rgba(46, 152, 234, .18);
+}
+.diag-output > span { color: #1a6ba8; }
+
+/* ---------- hero chart: undo the horizontal stretch ----------
+   The svg fills its box with preserveAspectRatio="none", so a 480x205 viewBox
+   drawn into a ~750x210 box gets scaled ~1.6x more horizontally than vertically.
+   That squashed the curve and turned the two markers into ellipses. The markers
+   are now plain HTML dots placed in percent, and the box is taller so the curve
+   isn't flattened. (vector-effect: non-scaling-stroke would even out the stroke
+   too, but Chrome drops segments of the path at this scale factor.) */
+.chart-wrap { height: 212px; }
+.chart-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 3px var(--graphite-2);
+}
+.chart-dot-active {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  background: var(--lime);
+}
+/* burst 1 is the moment the story turns, so it gets the lime ring the end point
+   gets — hollow rather than filled, so the end point still reads as the result */
+.chart-dot-lead {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  background: var(--graphite-2);
+  box-shadow: 0 0 0 2px var(--lime);
+}
+
+/* ---------- burst markers ----------
+   The curve now tells a sequence rather than a trend: a flat stretch before CNC
+   takes over, then one gate per burst. Burst 1 is the event, so it carries the
+   lime dashed gate and a two-line tag; bursts 2-4 repeat the same marker in the
+   dashboard's own hairline grey, present enough to be read as a rhythm but never
+   competing with the first. The gains widen with each burst — burst 1 climbs
+   gently because a first batch has nothing to iterate on yet. */
+.chart-base {
+  fill: none;
+  stroke: rgba(234, 244, 252, .34);
+  stroke-width: 2;
+}
+.chart-burst {
+  fill: none;
+  stroke: rgba(234, 244, 252, .26);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.chart-burst-lead {
+  stroke: var(--lime);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.burst-tag {
+  position: absolute;
+  top: 5px;
+  padding-left: 7px;
+  color: rgba(234, 244, 252, .5);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: .09em;
+  white-space: nowrap;
+}
+/* the only tag whose text is wider than the gap to the next gate, so it is the
+   only one allowed to wrap. Capped near the gate spacing and stacked downward
+   into the empty band above the first gridline, so it never reaches BURST 2. */
+.burst-tag-lead {
+  top: -1px;
+  max-width: 46px;
+  color: var(--lime);
+  font-weight: 600;
+  white-space: normal;
+  line-height: 1.3;
+}
+/* the kicker line sits above "BURST 1" so the pair reads as one label. It is set
+   a step smaller and tighter than the burst labels so "OVERTAGER" — the longest
+   word in the row — still fits inside one gate's worth of width. */
+.burst-tag-lead i {
+  display: block;
+  color: rgba(46, 152, 234, .72);
+  font-size: 7px;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: .04em;
+}
+
+/* ---------- hero video panel ----------
+   The chart proves the numbers; the panel next to it shows the thing the numbers
+   are about. The video leads on the left because it is the product — the chart
+   is the evidence, and evidence reads second. The panel sets the row height from
+   its own 9:16 box and the chart stretches to match. */
+.dashboard-body {
+  display: grid;
+  /* the panel carries three controls and a caption now, so the old 212px cap left
+     the chrome crowding the subject. The chart gives up the width — it is a trend
+     line, so it reads fine narrower, while the video does not. */
+  grid-template-columns: clamp(168px, 21vw, 244px) 1fr;
+  gap: clamp(26px, 3vw, 42px);
+  align-items: stretch;
+  margin-top: 34px;
+}
+.hero-video {
+  position: relative;
+  /* <figure> still carries the UA's margin: 1em 40px — we don't load Tailwind's
+     preflight, so it has to be zeroed by hand */
+  margin: 0;
+  /* explicit width + align-self:start, or the grid's stretch wins and the
+     aspect-ratio resolves the other way round — width from the chart's height */
+  width: 100%;
+  align-self: start;
+  aspect-ratio: 9 / 16;
+  /* no overflow clip: the chip has to hang past the right edge, and the video
+     element can't overflow its own box anyway (width/height 100% + object-fit) */
+  border: 1px solid var(--line-dark);
+  background: #190c13;
+  /* the reference casts a lime glow, not a neutral drop shadow — the panel reads
+     as lit by the brand rather than floating above the plate. Three layers: a
+     wide low-alpha lime bloom offset down and right, a tighter lime halo that
+     gives the glow an edge to start from, and a black cast underneath so the
+     panel still sits on something instead of only emitting. */
+  box-shadow:
+    22px 26px 64px -12px rgba(46, 152, 234, .17),
+    6px 8px 22px -6px rgba(46, 152, 234, .14),
+    0 30px 54px -22px rgba(0, 0, 0, .7);
+}
+/* the chart no longer sits under a KPI block, so it fills the panel's height
+   instead of the fixed 212px it needed when it was one item in a stack */
+.dashboard-body .chart-wrap { height: auto; margin-top: 0; min-width: 0; }
+
+/* the oversized 6,2x is gone from above the chart; it becomes the first of three
+   figures on the stat rail, where it reads as one result among three rather than
+   as a second headline competing with the h1 */
+.dashboard-split { grid-template-columns: repeat(3, 1fr); }
+.dashboard-split > div:first-child strong { color: var(--lime); }
+.hero-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the caption bar reads as a player chrome strip, so it gets the same scrim the
+   rest of the dashboard uses rather than a solid bar */
+.hero-video figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 22px 11px 9px;
+  background: linear-gradient(transparent, rgba(21, 10, 16, .9) 55%);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 8px;
+  letter-spacing: .08em;
+}
+.hero-video figcaption strong { font-weight: 600; color: var(--surface); }
+.hero-video figcaption span { color: rgba(234, 244, 252, .55); }
+/* hangs off the top right corner and only just clips the panel, so it reads as a
+   callout attached to the video rather than a label covering it. It escapes into
+   the chart's gutter, which is why the two columns sit further apart than the
+   rest of the dashboard's spacing. */
+.hero-video-chip {
+  position: absolute;
+  /* clear of the chart's burst-tag row, which runs along the top of the plot and
+     is the one thing the chip's overhang could cover */
+  top: 38px;
+  left: 100%;
+  z-index: 2;
+  margin-left: -14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--graphite);
+  border: 1px solid var(--line-dark);
+  white-space: nowrap;
+}
+/* the label/value split from the reference: a mono kicker naming the scope, then
+   the offer itself in the panel's own type. The kicker carries the lime so the
+   chip still reads as an accent without tinting the sentence you actually read. */
+.hero-video-chip em {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--lime);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: .12em;
+}
+.hero-video-chip strong {
+  display: block;
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.02em;
+}
+
+/* ---------- hero video: player controls ----------
+   Two affordances only. Play sits dead centre because it is the one thing the
+   panel invites you to do; sound sits top right, out of the frame's subject and
+   clear of the chip's 14px overhang, because it is a correction you make after
+   you have already started. Both are icon-only — a label would compete with the
+   caption strip. */
+.video-btn {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(234, 244, 252, .22);
+  border-radius: 999px;
+  background: rgba(21, 10, 16, .55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--surface);
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, opacity .18s ease;
+}
+.video-btn:hover { background: rgba(21, 10, 16, .8); border-color: var(--lime); color: var(--lime); }
+.video-btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.video-btn .ico { width: 20px; height: 20px; fill: currentColor; }
+
+.video-play {
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+}
+/* once it is running the button has done its job, so it steps back to a hint and
+   only returns to full strength when the pointer is on the panel */
+.hero-video.is-playing .video-play { opacity: .35; }
+.hero-video:hover .video-play { opacity: 1; }
+
+/* the sound group is right-anchored and the button is its last item, so the
+   slider can appear and disappear without the button ever moving */
+.video-sound {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  /* the chip overhangs the right edge by 14px; 18px clears it without looking
+     like the group is floating away from the corner */
+  right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.video-mute {
+  position: static;
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.video-mute .ico { width: 15px; height: 15px; }
+
+/* the slider is only meaningful once there is sound to adjust, so muted state
+   hides it and unmuting reveals it — the control appears exactly when it starts
+   doing something. Hovering the group brings it back while muted, so you can set
+   a level before you turn it on. */
+.video-vol {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 78px;
+  height: 30px;
+  margin: 0;
+  padding: 0 9px;
+  border: 1px solid rgba(234, 244, 252, .22);
+  border-radius: 999px;
+  background: rgba(21, 10, 16, .55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(8px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.hero-video:not(.is-muted) .video-vol,
+.video-sound:hover .video-vol,
+.video-sound:focus-within .video-vol {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.video-vol:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+/* --fill is written by the script on every input, so the lime portion of the
+   track always matches the thumb without a second element to keep in sync */
+.video-vol::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--lime), var(--lime)) 0 / var(--fill, 100%) 100% no-repeat,
+    rgba(234, 244, 252, .26);
+}
+.video-vol::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--lime);
+}
+.video-vol::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(234, 244, 252, .26);
+}
+.video-vol::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--lime); }
+.video-vol::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lime);
+}
+
+/* one button, two states — the pair that is not current is simply not rendered.
+   Written against the is-muted / is-playing flags rather than against .hero-video,
+   because the reel tiles now raise the same flags on their own frame. */
+.ico-pause,
+.is-playing .ico-play { display: none; }
+.is-playing .ico-pause { display: block; }
+.ico-sound,
+.is-muted .ico-sound { display: none; }
+.hero-video:not(.is-muted) .ico-muted,
+.reel-frame:not(.is-muted) .ico-muted { display: none; }
+.hero-video:not(.is-muted) .ico-sound,
+.reel-frame:not(.is-muted) .ico-sound { display: block; }
+
+/* ---------- reel tiles: the same sound group, scaled down ----------
+   A tile is a fraction of the hero panel's width, so the hero's 30px button and
+   78px slider would swallow the frame. Same markup, same script, smaller metrics.
+   The group only shows while the pointer is on the tile — which is also the only
+   time the video is playing — or while it is unmuted, so you can always see what
+   is making noise. */
+.reel-frame .video-sound {
+  top: 8px;
+  right: 8px;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.reel-tile:hover .video-sound,
+.reel-frame:focus-within .video-sound,
+.reel-frame:not(.is-muted) .video-sound { opacity: 1; }
+.reel-frame .video-mute { width: 24px; height: 24px; }
+.reel-frame .video-mute .ico { width: 12px; height: 12px; }
+/* there is no room on a tile for the slider to be its own hover target, so it
+   rides in with the group instead of expanding out of the button */
+.reel-frame .video-vol {
+  width: 46px;
+  height: 24px;
+  padding: 0 6px;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+/* ---------- hero dashboard: vertical rhythm ----------
+   With the carousel gone the dashboard is head / body / stat rail. The body takes
+   whatever height the brief column forces on the plate and centres its row in it,
+   so the rail ends flush with the bottom edge instead of leaving a void there. */
+.hero-dashboard {
+  display: flex;
+  flex-direction: column;
+}
+.hero-dashboard .dashboard-body { flex: 1 1 auto; align-content: center; }
+
+/* ---------- client logo ticker ----------
+   A thin band of nothing but the logos: no kicker row, symmetric padding, and
+   no margin under it, so the diagnosis plate below provides the break instead
+   of a void. The colour change from hero to canvas to plate does the framing. */
+.logo-strip {
+  padding-block: 30px;
+}
+.logo-track-mask {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+}
+.logo-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: clamp(34px, 5vw, 66px);
+  animation: logo-marquee 58s linear infinite;
+}
+/* the source logos are white-on-transparent (built for a dark band), so they
+   have to be inverted to read on the light canvas */
+.logo-track img {
+  height: 58px;
+  width: auto;
+  max-width: 220px;
+  object-fit: contain;
+  filter: invert(1) grayscale(1);
+  opacity: .45;
+  transition: opacity .18s ease-out;
+}
+.logo-track img:hover {
+  opacity: 1;
+}
+@keyframes logo-marquee {
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-track { animation: none; }
+}
+
+/* ---------- video inside a case row (Manus only allowed for <img>) ---------- */
+.case-image video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: saturate(.72) contrast(1.04);
+}
+.case-video-lumant {
+  object-position: 68% 0%;
+  transform: scale(1.45);
+  transform-origin: 50% 0%;
+}
+
+/* ---------- creative reel gallery ---------- */
+/* .system-section ends with 130px of padding and .reel-section opens with 120px,
+   which stacked into a 250px void. The CNC section is trimmed and the divider
+   between the two is dropped — the whitespace does the separating. */
+.system-section { padding-bottom: 46px; }
+.reel-section {
+  padding-block: 120px;
+  border-top: 0;
+}
+.reel-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 70px;
+}
+/* size and tracking come from the display scale at the top of this file, the same
+   as every other section heading — this rule only carries what is local to it */
+.reel-head h2 {
+  margin-top: 20px;
+  line-height: .99;
+}
+.reel-head > p {
+  max-width: 395px;
+  align-self: end;
+  padding-bottom: 5px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.reel-grid {
+  margin-top: 52px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+}
+.reel-tile {
+  display: block;
+}
+.reel-frame {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  background: var(--graphite);
+}
+.reel-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.reel-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(234, 244, 252, .14);
+  pointer-events: none;
+}
+.reel-play {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lime);
+  color: var(--graphite);
+  transition: opacity .18s ease-out;
+}
+.reel-tile:hover .reel-play {
+  opacity: 0;
+}
+.reel-meta {
+  margin-top: 11px;
+}
+.reel-meta span {
+  display: block;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.reel-meta strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  letter-spacing: -.045em;
+}
+
+/* ---------- language switch ----------
+   Sized and set like the nav links rather than like the CTA: choosing a language
+   is a preference, not an action the page is asking for, so it must not compete
+   with "Bliv ringet op". It sits between the nav and the CTA because that is
+   where the header stops being navigation and starts being conversion. */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 22px;
+  border: 1px solid var(--line);
+}
+.lang-switch button {
+  padding: 7px 9px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .16s ease-out, color .16s ease-out;
+}
+.lang-switch button + button { border-left: 1px solid var(--line); }
+.lang-switch button:hover { color: var(--ink); }
+/* the active language is stated by aria-pressed, so the styling reads off the
+   same attribute instead of a class that could disagree with it */
+.lang-switch button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.lang-switch button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.lang-switch-mobile { display: none; }
+
+@media (max-width: 720px) {
+  /* the header collapses to brand + burger here, so the switch moves into the
+     sheet with the rest of the navigation */
+  .site-header .lang-switch { display: none; }
+  .lang-switch-mobile {
+    display: inline-flex;
+    margin: 22px 0 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .reel-grid { grid-template-columns: repeat(3, 1fr); }
+  .reel-head { flex-direction: column; gap: 24px; }
+  .reel-head > p { align-self: start; }
+}
+@media (max-width: 720px) {
+  .reel-section { padding-top: 80px; }
+  .reel-grid { grid-template-columns: repeat(2, 1fr); }
+  /* side by side there is no width left for either, so the panel drops below the
+     readout — and now that nothing else sets the row height it has to state its
+     own 9:16 box */
+  .dashboard-body { grid-template-columns: 1fr; gap: 30px; }
+  .hero-video { width: 190px; justify-self: start; }
+  /* stacked, the chart has no sibling to take its height from */
+  .dashboard-body .chart-wrap { height: 212px; }
+  /* three cells across a phone leaves nothing legible in any of them */
+  .dashboard-split { grid-template-columns: 1fr; }
+  .dashboard-split > div { border-right: 0; border-bottom: 1px solid var(--line-dark); }
+}
+
+/* ==================================================================
+   SUBPAGES
+   Manus only ever designed the front page, so the four inner pages had
+   nothing to be built from. Rather than invent a second visual language,
+   everything below is either a straight reuse of a front-page block
+   (.case-log, .process-list, .stage-grid, .reel-*, .contact-section) or a
+   small piece cut from the same stock: hairline rules, a mono label, one
+   accent block. Nothing here introduces a colour, a family or a rhythm the
+   front page does not already use.
+   ================================================================== */
+
+/* ---------- page hero ----------
+   The front page opens on the dark instrument panel, but that only works
+   because the chart and the video are there to fill it. A subpage has no
+   such payload, so it opens on the light ground with the same two-column
+   head the rest of the site uses (.cases-head, .system-heading, .reel-head)
+   — a subpage should read as a continuation, not a second front door. */
+.page-hero {
+  padding-top: 42px;
+}
+.page-hero-topline {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+.page-hero-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 70px;
+  padding: 46px 0 54px;
+}
+.page-hero-main h1 {
+  margin-top: 20px;
+  line-height: .99;
+}
+.page-hero-main h1 em {
+  font-style: normal;
+  color: var(--lime);
+}
+.page-hero-copy {
+  max-width: 405px;
+  align-self: end;
+  padding-bottom: 5px;
+}
+.page-hero-copy > p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.page-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 26px;
+}
+
+/* the current page is marked so the nav says where you are, using the same
+   ink-on-muted step that hover already uses rather than a new treatment */
+.desktop-nav a[aria-current="page"] { color: var(--ink); }
+.mobile-nav a[aria-current="page"] { color: var(--lime); }
+
+/* a plain section on the light ground, spaced like .system-section */
+.panel-section {
+  padding-block: 120px;
+  border-top: 1px solid var(--line);
+}
+/* on the contact page the panels ARE the page, so they follow straight on from
+   the hero instead of opening a second, separately-ruled block */
+.panel-section-flush {
+  padding-top: 0;
+  border-top: 0;
+}
+.panel-section-flush .panel-grid { margin-top: 0; }
+/* the burst head carries a second paragraph on the framework page */
+.process-head p + p { margin-top: 14px; }
+.bts-mask { margin-top: 52px; }
+
+/* ---------- spec list ----------
+   Same three-part row as .process-item, minus the trailing arrow: a mono
+   index, then the line. Used for the things included in the partnership. */
+.spec-list { border-top: 1px solid var(--ink); }
+.spec-item {
+  display: grid;
+  grid-template-columns: 57px 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.spec-item > span {
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+}
+.spec-item > p { font-size: 15px; line-height: 1.55; }
+
+/* ---------- case metrics ----------
+   The case log gives one headline number per row in .case-result. The cases
+   page has three readings per case, so the two supporting ones sit under the
+   description as a hairline strip — small enough that the headline number in
+   the right-hand column still wins the row. */
+.case-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 430px;
+  margin-top: 19px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+}
+.case-metrics strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1;
+}
+.case-metrics span {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 8px;
+  text-transform: uppercase;
+}
+
+/* ---------- testimonial pair ----------
+   The reel tile, its sound group and its hover-to-play all come along for
+   free; only the frame's aspect changes, because these are landscape
+   interviews rather than vertical ad creatives. */
+.testimonial-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 52px;
+}
+.testimonial-grid .reel-frame { aspect-ratio: 16 / 9; }
+.testimonial-grid .reel-frame video { object-position: 50% 32%; }
+
+/* ---------- behind-the-scenes strip ----------
+   The logo marquee's mechanism (a doubled track translated by -50%), run
+   slower and taller because these are photographs rather than wordmarks. */
+.bts-track {
+  display: flex;
+  width: max-content;
+  gap: 14px;
+  animation: logo-marquee 95s linear infinite;
+}
+.bts-track img {
+  height: clamp(190px, 22vw, 280px);
+  width: auto;
+  object-fit: cover;
+  filter: saturate(.72) contrast(1.04);
+}
+
+/* ---------- team ---------- */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 52px;
+}
+.team-frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--graphite);
+}
+.team-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(.72) contrast(1.04);
+  transition: transform .35s cubic-bezier(.23,1,.32,1);
+}
+.team-card:hover .team-frame img { transform: scale(1.03); }
+.team-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(234, 244, 252, .14);
+  pointer-events: none;
+}
+/* same 33px accent square the case log uses for "open this" */
+.team-more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border: 0;
+  background: var(--lime);
+  color: var(--graphite);
+  cursor: pointer;
+}
+.team-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  margin-top: 13px;
+}
+.team-meta strong { font-size: 17px; }
+.team-meta span {
+  flex: none;
+  max-width: 46%;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+/* ---------- dialog sheets ----------
+   <dialog> handles the scrim, the focus trap and Escape, so the bio and
+   booking overlays need styling only. */
+.sheet {
+  width: min(560px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+}
+.sheet::backdrop { background: rgba(34, 17, 26, .62); }
+.sheet-wide { width: min(880px, calc(100vw - 32px)); }
+.sheet-body {
+  position: relative;
+  padding: clamp(26px, 3.4vw, 44px);
+}
+.sheet-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: var(--lime);
+  color: var(--graphite);
+  cursor: pointer;
+}
+.sheet-body h2 {
+  margin-top: 15px;
+  padding-right: 40px;
+  font-size: 30px;
+  line-height: 1.02;
+}
+.sheet-role {
+  margin-top: 7px;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+.sheet-body > p {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.sheet iframe {
+  width: 100%;
+  height: min(64vh, 620px);
+  margin-top: 22px;
+  border: 0;
+}
+/* a sheet can outgrow a short viewport — the booking calendar already sizes
+   itself off vh, but the form is a fixed stack of fields — so it scrolls itself
+   instead of being clipped by the dialog's default max-height */
+.sheet {
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+}
+/* ---------- bliv ringet op sheet ----------
+   The form is the contact page's, so every field style is inherited and only the
+   overlay-specific part is set here: the fields pair up two-across so the whole
+   form is one glance rather than a column you have to scroll, which is the point
+   of not sending the visitor to a separate page in the first place. */
+.sheet-form { width: min(640px, calc(100vw - 32px)); }
+.sheet-form .cnc-form { grid-template-columns: 1fr 1fr; gap: 16px 14px; }
+.sheet-form .form-span { grid-column: 1 / -1; }
+.sheet-form .button-large { margin-top: 4px; }
+@media (max-width: 560px) {
+  .sheet-form .cnc-form { grid-template-columns: 1fr; }
+}
+
+/* ---------- panels + form ---------- */
+.panel-grid {
+  display: grid;
+  grid-template-columns: 1.12fr .88fr;
+  gap: 14px;
+  align-items: start;
+  margin-top: 44px;
+}
+.panel-stack { display: grid; gap: 14px; }
+.panel {
+  padding: clamp(26px, 3vw, 40px);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.panel h2 { font-size: 26px; line-height: 1.05; }
+.panel h3 { font-size: 18px; }
+.panel > p {
+  margin-top: 13px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+/* one panel in the column is filled so the page has a single obvious next
+   step, the same job the accent square does in the case log */
+.panel-accent {
+  border-color: var(--graphite);
+  background: var(--graphite);
+  color: var(--surface);
+}
+.panel-accent > p { color: rgba(234, 244, 252, .67); }
+.panel-accent .button { margin-top: 22px; }
+
+.cnc-form {
+  display: grid;
+  gap: 17px;
+  margin-top: 28px;
+}
+.field-label {
+  display: block;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+.field-label em { font-style: normal; opacity: .6; }
+.field {
+  width: 100%;
+  margin-top: 7px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 15px;
+}
+.field:focus { outline: 0; border-color: var(--lime); }
+.field.is-invalid { border-color: var(--coral); }
+textarea.field { min-height: 98px; resize: vertical; }
+.field-error {
+  display: none;
+  margin-top: 6px;
+  color: #b8442a;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+}
+.field-error.is-shown { display: block; }
+.form-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.form-consent input {
+  flex: none;
+  margin-top: 3px;
+  accent-color: var(--lime);
+}
+.form-note { color: var(--muted); font-size: 12px; }
+
+.detail-list { margin-top: 24px; }
+.detail-list > div {
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.detail-list dt {
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+.detail-list dd {
+  margin: 6px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.detail-list a:hover { color: var(--lime); }
+
+/* A grid item's automatic minimum size is its min-content width, so the longest
+   unbreakable client name — "Begravelsesforretning" — widened the middle track of
+   the case row and pushed the whole row past the page margin between 720 and 960px.
+   Capping the item's minimum lets the track take the share the layout gave it, and
+   hyphens give the compound somewhere to break instead of being clipped. */
+.case-row-content { min-width: 0; }
+.case-row-content h3 { hyphens: auto; }
+
+/* ---------- case detail pages ----------
+   Built almost entirely out of components the site already had: the page hero,
+   .proof-cards for the three readings, .process-item for the narrative, the
+   spec list for the result log. Only a few things are actually new. */
+/* .cases-head was written to sit above the case log, which opens with its own
+   whitespace; the spec list opens on a hard rule, so the heading's descenders
+   land on it without a gap of its own */
+.cases-head + .spec-list { margin-top: 44px; }
+/* the back-link sits above the hero rule rather than in the row of actions,
+   because it leaves the page rather than moving within it */
+.case-back { margin: 18px 0 -22px; }
+.case-back .text-cta { color: var(--muted); }
+.case-back .text-cta:hover { color: var(--ink); }
+/* the reel frame is 9:16 because it was built for vertical ad creative; the
+   case creative is the landscape cut, and 4:3 is what the client's own case
+   pages use */
+.case-figure .reel-frame { aspect-ratio: 4 / 3; }
+.case-figure .reel-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the client name in the log is now the way into the case, so it has to look
+   like a target — the underline only appears on approach so the log still
+   reads as a table of numbers rather than a list of links */
+.case-row-content h3 a { text-decoration: none; }
+.case-row-content h3 a:hover { text-decoration: underline; text-underline-offset: .08em; }
+/* the arrow is the row's real target, so it lights up from anywhere in the row,
+   using the same lift the primary buttons use on hover */
+.case-row:hover .case-result a { background: #5baeee; }
+
+@media (max-width: 1080px) {
+  .page-hero-main { flex-direction: column; gap: 26px; }
+  .page-hero-copy { align-self: start; }
+  .team-grid { grid-template-columns: repeat(2, 1fr); }
+  .panel-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .page-hero-topline span:nth-child(2) { display: none; }
+  .page-hero-main { padding: 32px 0 40px; }
+  .team-grid { grid-template-columns: 1fr; }
+  .testimonial-grid { grid-template-columns: 1fr; }
+  .case-metrics { max-width: none; }
+}
+
+/* ---------- legal pages ----------
+   A privacy policy is read, not scanned, so this is the one place on the site
+   that gets a single measured column instead of the two-column plates. 68ch is
+   the usual comfortable measure; the rest of the page furniture is unchanged. */
+.legal-section { padding-block: 10px 96px; }
+.legal-body { max-width: 68ch; display: grid; gap: 40px; }
+.legal-block { display: grid; gap: 12px; }
+.legal-block h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; }
+.legal-block p { color: var(--ink); opacity: .82; line-height: 1.65; }
+.legal-block p + p { margin-top: 6px; }
+/* the policy names the tools that handle visitor data, and those names are the
+   part a reader actually checks — a bare mailto/link colour is enough emphasis */
+.legal-body a { color: inherit; text-underline-offset: .18em; }
+.legal-body a:hover { color: var(--lime); }
+/* the "last updated" stamp belongs to the document, not the page chrome, so it
+   sits with the text rather than in the topline strip */
+.legal-stamp {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+  opacity: .6; padding-bottom: 28px; border-bottom: 1px solid var(--line);
+}
+
+/* ---------- 404 ----------
+   Reuses the page hero; the only new thing is the pair of routes out, because a
+   dead end with no exit is the actual failure, not the missing page. */
+.notfound-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; padding-top: 22px; }
+
+/* the note under the submit button doubles as the form's reply — the failure
+   case has to read as a problem, not as more small print */
+.form-note.is-error { color: var(--coral); opacity: 1; }
+
+/* ---------- type ----------
+   Manus shipped three families: Manrope for headings, DM Sans for body, IBM Plex
+   Mono for labels. Manrope and DM Sans are both geometric grotesques of near
+   identical proportion, so the pairing read as an inconsistency rather than a
+   contrast — at body sizes you cannot tell which one you are looking at, you can
+   only tell that the page is not quite settled. DM Sans is dropped and Manrope
+   carries text as well as display; the real contrast on this page has always been
+   sans vs. mono, and that stays. */
+body,
+.button,
+button,
+input,
+select,
+textarea { font-family: "Manrope", system-ui, sans-serif; }
+
+/* Manrope's default tracking is loose for a UI face, so running text is pulled in
+   a hair. Display sizes are handled separately below. */
+body { letter-spacing: -.006em; }
+
+/* Manus set the display tracking per size, freehand, so it ranged from -.035em to
+   -.1em with no relation to the size it was applied at — the largest headings were
+   the most negative, which is backwards past a point: at clamp() maximums the
+   words in "Video der skaffer kunder" were touching. One optical scale replaces
+   the whole set: the bigger the type, the tighter, but never past -.045em. */
+.hero-brief h1,
+.page-hero-main h1,
+.proof-index-title h2,
+.system-heading h2,
+.process-head h2,
+.cases-head h2,
+.faq-heading h2,
+.reel-head h2,
+.diagnostic-main h2,
+.contact-main h2,
+.dashboard-kpi strong,
+.proof-card strong,
+.case-data-visual strong { letter-spacing: -.038em; }
+
+/* The headings' hand-placed <br> breaks were fitted to the old -.075em, so opening
+   the tracking pushes the longest line past its column and forces an extra wrap.
+   The size gives way rather than the spacing: each clamp maximum comes down by
+   roughly the width the looser tracking adds, so the intended line breaks hold and
+   the headings still fill their column. */
+.hero-brief h1 { font-size: clamp(40px, 4.7vw, 69px); }
+/* a page title carries less around it than the front-page h1, so it sits one
+   step down — big enough to own the page, not so big it competes with it */
+.page-hero-main h1 { font-size: clamp(38px, 4.4vw, 64px); }
+.proof-index-title h2,
+.system-heading h2,
+.process-head h2,
+.cases-head h2,
+.faq-heading h2,
+.reel-head h2 { font-size: clamp(36px, 4.15vw, 60px); }
+.diagnostic-main h2 { font-size: clamp(35px, 4.25vw, 61px); }
+.contact-main h2 { font-size: clamp(42px, 5.05vw, 73px); }
+.system-stage h3 { font-size: clamp(32px, 3.15vw, 44px); }
+
+.system-stage h3,
+.case-result > strong,
+.sheet-body h2,
+.panel h2,
+.case-row-content h3 { letter-spacing: -.03em; }
+
+.process-item h3,
+.case-metrics strong,
+.team-meta strong,
+.detail-list dd,
+.panel h3,
+.dashboard-split strong,
+.diag-node strong,
+.proof-card h3,
+.faq-item button,
+.contact-phone,
+.reel-meta strong,
+.hero-video-chip strong { letter-spacing: -.022em; }
+
+/* The mono labels had the same freehand spread — .04em to .12em across sizes that
+   only differ by 3px. Uppercase mono needs positive tracking to stay legible at
+   these sizes, so they are levelled to one value, with the smallest step opened
+   slightly further because tracking has to grow as size falls, not shrink. */
+.brand-descriptor,
+.desktop-nav a,
+.index-label,
+.hero-status,
+.dashboard-head,
+.dashboard-kpi > span,
+.dashboard-split span,
+.dashboard-media span,
+.diagnostic-label,
+.diag-node > span,
+.system-key,
+.rail-head,
+.rail-scale,
+.stage-meta > span,
+.stage-bottom,
+.case-kicker,
+.case-context,
+.case-data-visual > span,
+.case-data-visual em,
+.faq-index,
+.contact-topline,
+.contact-bottom,
+.footer-social,
+.footer-col-head,
+.footer-legal,
+.reel-meta span,
+.burst-tag,
+.hero-video figcaption,
+.hero-video-chip em,
+.page-hero-topline,
+.spec-item > span,
+.case-metrics span,
+.team-meta span,
+.sheet-role,
+.field-label,
+.detail-list dt,
+.field-error,
+.lang-switch button { letter-spacing: .07em; }
+
+/* the two smallest labels on the page (7px), opened one step further */
+.brand-descriptor,
+.burst-tag-lead i { letter-spacing: .09em; }
+
+/* mono runs that Manus never gave a tracking of their own. Left alone they inherit
+   the body's negative value, which is exactly backwards for uppercase mono at 8-10px
+   — the one place tracking has to open up rather than close. */
+.chart-axis,
+.process-id,
+.process-line,
+.mobile-nav a span,
+.stage-id > span,
+.stage-id > strong,
+.stage-meta strong,
+.case-result span,
+.status-tag,
+.hero-video figcaption { letter-spacing: .07em; }
